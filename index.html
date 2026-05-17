@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Missão: Ambientes Colaborativos</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        .animate-fade-in { animation: fadeIn 0.4s ease-out forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body class="bg-slate-50">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useMemo, useEffect } = React;
+
+        const Icon = ({ name, size = 24, className = "" }) => {
+            useEffect(() => { if (window.lucide) window.lucide.createIcons(); }, [name]);
+            return <i data-lucide={name} className={className} style={{ width: size, height: size }}></i>;
+        };
+
+        const shuffleArray = (array) => {
+            const shuffled = [...array];
+            for (let i = shuffled.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+            }
+            return shuffled;
+        };
+
+        const scenariosData = [
+            {
+                id: 1,
+                title: "A Sala de Aula Virtual",
+                context: "Estás a gerir um grupo de trabalho numa plataforma colaborativa (como Teams ou Classroom) e um aluno começa a partilhar links externos não relacionados com a aula.",
+                dilema: "Como deves abordar este ambiente colaborativo?",
+                options: [
+                    { level: 1, text: "Ignorar, pois os alunos devem ter liberdade total nestes espaços.", feedback: "Nível 1: Perda de Controlo. Ambientes colaborativos exigem moderação para manter a segurança.", points: 2 },
+                    { level: 2, text: "Apagar tudo e bloquear o chat permanentemente para todos.", feedback: "Nível 2: Reação Autoritária. Eliminas o benefício da colaboração por medo do risco.", points: 4 },
+                    { level: 3, text: "Chamar a atenção do aluno em frente a toda a turma.", feedback: "Nível 3: Falta de Netiqueta. A repreensão pública pode gerar conflitos desnecessários.", points: 6 },
+                    { level: 4, text: "Definir regras claras de utilização e moderar os links partilhados.", feedback: "Nível 4: Defensor Ativo. Estabelecer limites é fundamental para a segurança do grupo.", points: 8 },
+                    { level: 5, text: "Promover a responsabilidade partilhada, discutindo com a turma os riscos de links desconhecidos.", feedback: "Nível 5: Mestre Colaborativo. Transformaste um incidente numa oportunidade de literacia digital.", points: 10 }
+                ]
+            },
+            {
+                id: 2,
+                title: "Identidade em Jogos Online",
+                context: "Um aluno conta-te que joga online e que fez um 'grande amigo' que lhe pediu para trocar fotos e redes sociais pessoais.",
+                dilema: "Qual o principal risco que identificas aqui?",
+                options: [
+                    { level: 1, text: "Nenhum, o gaming é uma excelente forma de fazer amigos em todo o mundo.", feedback: "Nível 1: Exposição Crítica. Ignoras o risco de predadores online (Grooming).", points: 2 },
+                    { level: 2, text: "O risco de ele gastar muito dinheiro em 'skins' do jogo.", feedback: "Nível 2: Foco Secundário. É um risco, mas não é o mais grave para a integridade do aluno.", points: 4 },
+                    { level: 3, text: "Risco de o jogo ficar lento por causa da troca de ficheiros.", feedback: "Nível 3: Erro Técnico. O perigo é humano e social, não de performance.", points: 6 },
+                    { level: 4, text: "Ameaça de Predadores e partilha excessiva de informação pessoal (Oversharing).", feedback: "Nível 4: Defensor Ativo. Identificaste o perigo da quebra de privacidade com estranhos.", points: 8 },
+                    { level: 5, text: "Grooming e roubo de identidade. Deves ensinar o aluno a nunca cruzar dados do jogo com a vida real.", feedback: "Nível 5: Mestre Colaborativo. Focaste na prevenção da manipulação psicológica e na proteção da identidade.", points: 10 }
+                ]
+            },
+            {
+                id: 3,
+                title: "A Pegada Digital",
+                context: "Durante uma aula, percebes que vários alunos estão a publicar fotos uns dos outros em situações embaraçosas 'só por piada'.",
+                dilema: "O que deves explicar sobre a 'Pegada Digital'?",
+                options: [
+                    { level: 1, text: "Que na Internet tudo se apaga ao fim de 24 horas.", feedback: "Nível 1: Mito Perigoso. A pegada digital é permanente e quase impossível de apagar.", points: 2 },
+                    { level: 2, text: "Que não faz mal, desde que os perfis sejam privados.", feedback: "Nível 2: Falsa Privacidade. O conteúdo pode ser capturado por screenshots e partilhado.", points: 4 },
+                    { level: 3, text: "Que só devem fazer isso com amigos próximos.", feedback: "Nível 3: Ética Limitada. A pegada digital de terceiros deve ser sempre respeitada.", points: 6 },
+                    { level: 4, text: "Que cada post contribui para a sua reputação futura e é difícil de remover.", feedback: "Nível 4: Defensor Ativo. Focaste na permanência e no impacto da imagem digital.", points: 8 },
+                    { level: 5, text: "A pegada é o rastro deixado por nós. Devem pensar antes de publicar: 'Gostaria que um futuro empregador visse isto?'", feedback: "Nível 5: Mestre Colaborativo. Usaste o conceito de reputação a longo prazo para gerar consciência.", points: 10 }
+                ]
+            },
+            {
+                id: 4,
+                title: "Ciberbullying e Colaboração",
+                context: "Detetas que um grupo de WhatsApp da turma está a ser usado para excluir e insultar sistematicamente um colega.",
+                dilema: "Como agir perante este cenário de ambiente colaborativo tóxico?",
+                options: [
+                    { level: 1, text: "Não intervir, o que acontece no WhatsApp é privado e fora da escola.", feedback: "Nível 1: Omissão. O ciberbullying afeta o desempenho e o bem-estar escolar.", points: 2 },
+                    { level: 2, text: "Dizer ao aluno vitimado para apenas sair do grupo.", feedback: "Nível 2: Solução Passiva. Não resolves a causa do problema nem o comportamento dos agressores.", points: 4 },
+                    { level: 3, text: "Proibir o uso de telemóveis na escola para sempre.", feedback: "Nível 3: Medida Punitiva. Não educa para o uso correto das ferramentas colaborativas.", points: 6 },
+                    { level: 4, text: "Ativar o protocolo de ciberbullying da escola e falar com os encarregados de educação.", feedback: "Nível 4: Defensor Ativo. Seguir procedimentos formais é essencial nestes casos.", points: 8 },
+                    { level: 5, text: "Abordar a empatia digital e as consequências legais do ciberbullying com toda a turma, protegendo a vítima.", feedback: "Nível 5: Mestre Colaborativo. Focaste na mudança cultural e na Netiqueta.", points: 10 }
+                ]
+            },
+            {
+                id: 5,
+                title: "Netiqueta: A Arte de Comunicar",
+                context: "Num fórum de discussão da disciplina, os alunos escrevem tudo em MAIÚSCULAS e usam calão pesado uns com os outros.",
+                dilema: "Qual a regra de Netiqueta que está a ser mais violada?",
+                options: [
+                    { level: 1, text: "Nenhuma, na Internet escreve-se como se quer.", feedback: "Nível 1: Analfabetismo Digital. Existem normas de conduta em espaços profissionais/educativos.", points: 2 },
+                    { level: 2, text: "A regra de não usar emojis, que tornam o texto pouco sério.", feedback: "Nível 2: Foco Estético. Emojis ajudam a passar emoção; o problema aqui é a agressividade.", points: 4 },
+                    { level: 3, text: "A regra de responder rápido a todas as mensagens.", feedback: "Nível 3: Erro de Conceito. Velocidade não substitui a qualidade da comunicação.", points: 6 },
+                    { level: 4, text: "Escrever em maiúsculas equivale a gritar; o calão viola o respeito mútuo.", feedback: "Nível 4: Defensor Ativo. Identificaste corretamente o impacto visual e social da escrita.", points: 8 },
+                    { level: 5, text: "Falta de consciência do interlocutor. Deve-se escrever como se estivéssemos cara a cara: com respeito e clareza.", feedback: "Nível 5: Mestre Colaborativo. Reforçaste a ideia de que atrás do ecrã está uma pessoa real.", points: 10 }
+                ]
+            }
+        ];
+
+        const App = () => {
+            const [gameState, setGameState] = useState('intro');
+            const [currentIdx, setCurrentIdx] = useState(0);
+            const [score, setScore] = useState(0);
+            const [lastFeedback, setLastFeedback] = useState(null);
+
+            const scenarios = useMemo(() => {
+                return scenariosData.map(s => ({
+                    ...s,
+                    options: shuffleArray(s.options)
+                }));
+            }, [gameState === 'intro']);
+
+            const handleDecision = (option) => {
+                setLastFeedback({ message: option.feedback, level: option.level, points: option.points });
+                setScore(prev => prev + option.points);
+                setGameState('feedback');
+            };
+
+            const getResult = (total) => {
+                const avg = total / scenariosData.length;
+                if (avg >= 9) return {
+                    label: "Líder de Ecossistema Colaborativo",
+                    desc: "Dominas as dinâmicas de grupo no digital. Sabes que a segurança em ambientes colaborativos depende de regras, empatia e vigilância constante.",
+                    color: "text-emerald-700", bg: "bg-emerald-50"
+                };
+                if (avg >= 7) return {
+                    label: "Moderador Consciente",
+                    desc: "Tens bons princípios de netiqueta e entendes os riscos das redes sociais e gaming, mas podes aprofundar a componente pedagógica da pegada digital.",
+                    color: "text-blue-700", bg: "bg-blue-50"
+                };
+                return {
+                    label: "Navegador Solitário",
+                    desc: "Ainda vês a colaboração online como algo sem regras. É vital entender que o comportamento coletivo define a segurança de cada indivíduo.",
+                    color: "text-orange-700", bg: "bg-orange-50"
+                };
+            };
+
+            return (
+                <div className="min-h-screen p-4 flex flex-col items-center justify-center">
+                    <div className="max-w-4xl w-full bg-white rounded-[2rem] shadow-2xl border border-slate-200 overflow-hidden flex flex-col min-h-[650px] animate-fade-in">
+                        
+                        <div className="bg-slate-900 p-6 text-white flex justify-between items-center border-b-4 border-emerald-500">
+                            <div className="flex items-center gap-4">
+                                <div className="p-2 bg-emerald-500 rounded-xl shadow-lg"><Icon name="users" size={32} /></div>
+                                <div>
+                                    <h1 className="text-xl font-black uppercase tracking-tight leading-none">Módulo 3</h1>
+                                    <p className="text-[10px] text-emerald-400 font-bold uppercase tracking-widest mt-1">Ambientes Colaborativos</p>
+                                </div>
+                            </div>
+                            {gameState !== 'intro' && gameState !== 'final' && (
+                                <div className="bg-slate-800 px-5 py-2 rounded-2xl border border-slate-700 shadow-inner text-center">
+                                    <div className="text-[9px] uppercase text-emerald-400 font-black">Progresso</div>
+                                    <div className="text-lg font-mono font-bold leading-none">{score} PTS</div>
+                                </div>
+                            )}
+                        </div>
+
+                        <div className="p-8 flex-grow flex flex-col">
+                            {gameState === 'intro' && (
+                                <div className="flex-grow flex flex-col items-center justify-center space-y-8 text-center animate-fade-in">
+                                    <div className="p-12 bg-emerald-50 rounded-[3rem] border-2 border-emerald-100 relative">
+                                        <Icon name="message-square" size={80} className="text-emerald-600" />
+                                        <div className="absolute -top-4 -right-4 bg-emerald-500 text-white p-3 rounded-2xl shadow-lg rotate-12"><Icon name="shield-check" size={24}/></div>
+                                    </div>
+                                    <div className="space-y-4 max-w-xl">
+                                        <h2 className="text-4xl font-black text-slate-800 tracking-tighter uppercase italic">O Poder do Grupo</h2>
+                                        <p className="text-slate-500 text-lg leading-relaxed">Na rede, ninguém está sozinho. Aprende a gerir identidades, netiqueta e segurança em espaços onde todos colaboram.</p>
+                                    </div>
+                                    <button onClick={() => { setScore(0); setCurrentIdx(0); setGameState('scenario'); }} className="px-12 py-5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-[2rem] font-black text-xl shadow-xl transition-all active:scale-95 flex items-center gap-4">
+                                        Iniciar Colaboração <Icon name="play" size={24} />
+                                    </button>
+                                </div>
+                            )}
+
+                            {gameState === 'scenario' && (
+                                <div className="space-y-6 animate-fade-in h-full flex flex-col">
+                                    <div className="flex items-center gap-2 px-4 py-1.5 bg-slate-100 text-slate-500 rounded-full text-[10px] font-black uppercase w-fit">
+                                        Desafio {currentIdx + 1} de {scenarios.length}
+                                    </div>
+                                    <h2 className="text-3xl font-black text-slate-800 leading-tight border-l-[12px] border-emerald-500 pl-6">{scenarios[currentIdx].title}</h2>
+                                    <div className="p-6 bg-slate-50 rounded-[2rem] border-2 border-slate-100 text-slate-600 italic text-lg shadow-inner">
+                                        "{scenarios[currentIdx].context}"
+                                    </div>
+                                    <div className="grid gap-3 flex-grow">
+                                        {scenarios[currentIdx].options.map((opt, i) => (
+                                            <button key={i} onClick={() => handleDecision(opt)} className="w-full p-4 text-left border-2 border-slate-100 hover:border-emerald-500 hover:bg-emerald-50 rounded-[1.5rem] transition-all flex items-center gap-4 group">
+                                                <div className="h-10 w-10 rounded-xl bg-slate-100 text-slate-400 font-black flex items-center justify-center group-hover:bg-emerald-600 group-hover:text-white shrink-0 transition-colors">{i + 1}</div>
+                                                <span className="text-slate-700 font-bold leading-tight">{opt.text}</span>
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
+
+                            {gameState === 'feedback' && lastFeedback && (
+                                <div className="flex-grow flex flex-col items-center justify-center space-y-8 text-center animate-fade-in max-w-2xl mx-auto">
+                                    <div className={`p-10 rounded-full shadow-2xl ${lastFeedback.level >= 4 ? 'bg-emerald-100 text-emerald-600' : 'bg-orange-100 text-orange-600'}`}>
+                                        <Icon name={lastFeedback.level >= 4 ? "shield" : "alert-triangle"} size={80} />
+                                    </div>
+                                    <div className="bg-white border-4 border-slate-900 p-8 rounded-[2.5rem] shadow-[10px_10px_0px_0px_rgba(0,0,0,0.05)] italic text-xl font-bold text-slate-800">
+                                        "{lastFeedback.message}"
+                                    </div>
+                                    <button onClick={() => currentIdx < scenarios.length - 1 ? (setCurrentIdx(c => c+1), setGameState('scenario')) : setGameState('final')} className="px-12 py-5 bg-slate-900 text-white rounded-full font-black text-lg flex items-center gap-3 hover:bg-emerald-700 transition-colors">
+                                        Próximo Desafio <Icon name="arrow-right" size={24} />
+                                    </button>
+                                </div>
+                            )}
+
+                            {gameState === 'final' && (
+                                <div className="space-y-6 animate-fade-in text-center flex-grow flex flex-col justify-center">
+                                    <h2 className="text-5xl font-black text-slate-800 uppercase italic tracking-tighter">Missão Concluída!</h2>
+                                    {(() => {
+                                        const res = getResult(score);
+                                        return (
+                                            <div className={`p-10 rounded-[3rem] border-4 border-slate-900 ${res.bg} space-y-6 shadow-2xl relative overflow-hidden`}>
+                                                <div className="absolute top-0 right-0 p-4 opacity-10"><Icon name="award" size={150} /></div>
+                                                <div className="relative z-10">
+                                                    <p className="text-[10px] font-black text-slate-500 uppercase tracking-[0.3em] mb-2">Perfil Identificado</p>
+                                                    <h3 className={`text-4xl font-black ${res.color} uppercase mb-4`}>{res.label}</h3>
+                                                    <p className="text-xl text-slate-700 font-semibold leading-relaxed max-w-2xl mx-auto">{res.desc}</p>
+                                                </div>
+                                                <div className="pt-6 flex justify-center items-center gap-8 border-t border-slate-200">
+                                                    <div>
+                                                        <div className="text-[10px] font-black text-slate-400 uppercase">Pontuação Final</div>
+                                                        <div className="text-5xl font-black text-slate-900">{score}</div>
+                                                    </div>
+                                                    <div className="h-16 w-px bg-slate-200"></div>
+                                                    <div className="text-left">
+                                                        <div className="text-[10px] font-black text-slate-400 uppercase">Módulo</div>
+                                                        <div className="text-xl font-black text-slate-700 leading-none mt-1">Colaboração & Ética</div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        );
+                                    })()}
+                                    <button onClick={() => setGameState('intro')} className="mt-8 px-10 py-4 bg-slate-100 hover:bg-slate-200 rounded-full font-black text-slate-500 text-xs tracking-widest uppercase transition-all">Reiniciar Experiência</button>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
